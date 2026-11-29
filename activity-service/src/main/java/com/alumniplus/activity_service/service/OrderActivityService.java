@@ -90,17 +90,15 @@ public class OrderActivityService {
             );
         }
 
-        // Establish ownership from submission events.
-        List<OrderActivity> submissions = history.stream()
-                .filter(activity ->
-                        "SUBMITTED".equals(activity.getEventType()))
-                .toList();
+        // No events yet: return empty instead of 403.
+        // An empty list reveals nothing about who owns the order.
+        if (history.isEmpty()) {
+            return history;
+        }
 
-        // Deny access if ownership cannot be established.
-        boolean ownsOrder = !submissions.isEmpty()
-                && submissions.stream()
-                        .allMatch(activity ->
-                                username.equals(activity.getOwner()));
+        // Every event row carries the owner, so check all of them.
+        boolean ownsOrder = history.stream()
+                .allMatch(activity -> username.equals(activity.getOwner()));
 
         if (!ownsOrder) {
             throw new ResponseStatusException(
