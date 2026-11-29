@@ -136,7 +136,6 @@ pipeline {
                             --restart unless-stopped \\
                             --network capstone \\
                             --env-file "$ACTIVITY_ENV" \\
-                            -e SPRING_KAFKA_LISTENER_AUTO_STARTUP=false \\
                             --read-only \\
                             --tmpfs /tmp:rw,mode=1777 \\
                             --security-opt no-new-privileges:true \\
