@@ -84,3 +84,18 @@ export function errorMessage(e: unknown): string {
   }
   return e instanceof Error ? e.message : 'Something went wrong.'
 }
+
+export type ActivityEvent = {
+  eventId: string
+  orderId: number
+  eventType: 'SUBMITTED' | 'ACCEPTED' | 'CANCELLED'
+  owner: string
+  occurredAt: string // UTC LocalDateTime from the backend, no zone marker
+}
+
+export const fetchActivity = (orderId: string, signal?: AbortSignal) =>
+  api
+    .get<
+      ActivityEvent[]
+    >(`/api/activity/${encodeURIComponent(orderId)}`, { signal })
+    .then((r) => r.data)

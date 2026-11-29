@@ -1,19 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import axios from 'axios'
+import {
+  fetchActivity,
+  errorMessage,
+  type ActivityEvent,
+} from '../../api/orders'
 
-type Activity = {
-  eventId: string
-  orderId: number
-  eventType: 'SUBMITTED' | 'ACCEPTED' | 'CANCELLED'
-  owner: string
-  occurredAt: string // UTC LocalDateTime from the backend, no zone marker
-}
-
-type Props = {
-  token: string // same Keycloak access token you send to /api/orders
-}
-
-const badgeClass: Record<Activity['eventType'], string> = {
+const badgeClass: Record<ActivityEvent['eventType'], string> = {
   SUBMITTED: 'badge badge-submitted',
   ACCEPTED: 'badge badge-accepted',
   CANCELLED: 'badge badge-cancelled',
@@ -28,16 +22,16 @@ function formatTime(occurredAt: string): string {
   )}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
 }
 
-function actorFor(e: Activity): string {
+function actorFor(e: ActivityEvent): string {
   // Only the simulator accepts orders; the owner submits and cancels.
   return e.eventType === 'ACCEPTED' ? 'SIMULATOR' : e.owner
 }
 
-export default function ActivityPage({ token }: Props) {
+export default function ActivityPage() {
   const [searchParams] = useSearchParams()
   const orderId = searchParams.get('orderId')
 
-  const [events, setEvents] = useState<Activity[]>([])
+  const [events, setEvents] = useState<ActivityEvent[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -52,29 +46,17 @@ export default function ActivityPage({ token }: Props) {
     setLoading(true)
     setError(null)
 
-    fetch(`/api/activity/${encodeURIComponent(orderId)}`, {
-      headers: { Authorization: `Bearer ${token}` },
-      signal: controller.signal,
-    })
-      .then(async (r) => {
-        if (r.status === 403)
-          throw new Error('You are not authorized to view this order.')
-        if (!r.ok)
-          throw new Error(`Failed to load activity (HTTP ${r.status}).`)
-        return (await r.json()) as Activity[]
-      })
+    fetchActivity(orderId, controller.signal)
       .then((data) => setEvents(data))
       .catch((err: unknown) => {
-        if (err instanceof DOMException && err.name === 'AbortError') return
+        if (axios.isCancel(err)) return
         setEvents([])
-        setError(
-          err instanceof Error ? err.message : 'Failed to load activity.',
-        )
+        setError(errorMessage(err))
       })
       .finally(() => setLoading(false))
 
     return () => controller.abort()
-  }, [orderId, token])
+  }, [orderId])
 
   return (
     <div className="activity-card">
