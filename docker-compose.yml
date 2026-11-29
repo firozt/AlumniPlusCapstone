@@ -6,19 +6,19 @@ services:
       dockerfile: Dockerfile
     container_name: order-service
     ports:
-      - "8080:8080"
+      - '8080:8080'
     env_file:
       - path: ./order-service/.env
         required: true
 
   activity-service:
+    container_name: activity-service
+    ports:
+      - '8081:8080'
     image: activity-service:latest
     build:
       context: ./activity-service
       dockerfile: Dockerfile
-    container_name: activity-service
-    ports:
-      - "8081:8080"
     env_file:
       - path: ./activity-service/.env
         required: true
@@ -29,5 +29,4 @@ services:
       context: ./client
       dockerfile: Dockerfile
     ports:
-      - "5173:8080"
-
+      - '5173:8080'
