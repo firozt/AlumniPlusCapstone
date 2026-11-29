@@ -12,6 +12,9 @@ services:
         required: true
 
   activity-service:
+    container_name: activity-service
+    ports:
+      - '8081:8080'
     image: activity-service:latest
     build:
       context: ./activity-service
