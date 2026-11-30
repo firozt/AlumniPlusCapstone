@@ -6,7 +6,7 @@ services:
       dockerfile: Dockerfile
     container_name: order-service
     ports:
-      - "8080:8080"
+      - '8080:8080'
     env_file:
       - path: ./order-service/.env
         required: true
@@ -29,5 +29,4 @@ services:
       context: ./client
       dockerfile: Dockerfile
     ports:
-      - "5173:8080"
-
+      - '5173:8080'
