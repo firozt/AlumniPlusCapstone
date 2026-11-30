@@ -16,6 +16,9 @@ services:
     build:
       context: ./activity-service
       dockerfile: Dockerfile
+    container_name: activity-service
+    ports:
+      - "8081:8080"
     env_file:
       - path: ./activity-service/.env
         required: true

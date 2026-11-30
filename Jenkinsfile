@@ -12,7 +12,7 @@ pipeline {
         booleanParam(
             name: 'DEPLOY_ACTIVITY_SERVICE',
             defaultValue: false,
-            description: 'Deploy Activity Service to Kubernetes'
+            description: 'Deploy Activity Service to Docker'
         )
     }
 
@@ -116,24 +116,35 @@ pipeline {
             }
 
             steps {
-                sh '''
-                    IMAGE="$ECR_REPO:activity-service-$BUILD_TAG"
+                withCredentials([
+                    file(
+                        credentialsId: 'activity-env',
+                        variable: 'ACTIVITY_ENV'
+                    )
+                ]) {
+                    sh '''
+                        docker network inspect capstone > /dev/null 2>&1 ||
+                            docker network create capstone
 
-                    sed "s|IMAGE_PLACEHOLDER|$IMAGE|g" \\
-                        k8s/activity-deployment.yaml \\
-                        > activity-deployment-rendered.yaml
+                        existing=$(docker ps -aq --filter 'name=^/activity-service$')
 
-                    kubectl apply --dry-run=server \\
-                        -f activity-deployment-rendered.yaml \\
-                        -f k8s/activity-service.yaml
+                        if [ -n "$existing" ]; then
+                            docker rm -f "$existing"
+                        fi
 
-                    kubectl apply \\
-                        -f activity-deployment-rendered.yaml \\
-                        -f k8s/activity-service.yaml
-
-                    kubectl rollout status deployment/activity-service \\
-                        -n team-1 --timeout=360s
-                '''
+                        docker run -d --name activity-service \\
+                            --restart unless-stopped \\
+                            --network capstone \\
+                            --env-file "$ACTIVITY_ENV" \\
+                            --read-only \\
+                            --tmpfs /tmp:rw,mode=1777 \\
+                            --security-opt no-new-privileges:true \\
+                            --cap-drop ALL \\
+                            --memory 512m \\
+                            --cpus 1.0 \\
+                            activity-service:latest
+                    '''
+                }
             }
         }
 
